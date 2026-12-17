@@ -15,9 +15,9 @@ constexpr uint8_t DISPLAY_CLK_PIN = A0;
 constexpr uint8_t DISPLAY_DIO_PIN = A1;
 
 // Set these only after measuring the mechanism's safe travel.
-constexpr bool SERVO_CALIBRATED = false;
+constexpr bool SERVO_CALIBRATED = true;
 constexpr int SERVO_CLOSED_ANGLE = 0;
-constexpr int SERVO_OPEN_ANGLE = 0;
+constexpr int SERVO_OPEN_ANGLE = 90;
 static_assert(!SERVO_CALIBRATED ||
                   (SERVO_CLOSED_ANGLE >= 0 && SERVO_CLOSED_ANGLE <= 180 &&
                    SERVO_OPEN_ANGLE >= 0 && SERVO_OPEN_ANGLE <= 180 &&

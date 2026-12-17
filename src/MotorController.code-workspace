@@ -1,0 +1,12 @@
+{
+	"folders": [
+		{
+			"path": "../../MotorController"
+		},
+		{
+			"name": "BallLauncher",
+			"path": ".."
+		}
+	],
+	"settings": {}
+}
