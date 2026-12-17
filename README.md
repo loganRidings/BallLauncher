@@ -2,7 +2,7 @@
 
 PlatformIO firmware for an Arduino Nano (ATmega328P), two Skywalker V2 ESCs,
 a quadrature rotary encoder, a TM1637 four-digit display, a break-beam sensor,
-and a release servo.
+a JSN-SR04T ultrasonic sensor, and a release servo.
 
 ## Connections
 
@@ -11,6 +11,7 @@ and a release servo.
 | D2, D3 | Encoder A and B; encoder common to ground |
 | D4 | Break-beam receiver output |
 | D6 | Release servo signal |
+| D7, D8 | JSN-SR04T TRIG and ECHO |
 | D9, D10 | ESC 1 and ESC 2 signal |
 | A0, A1 | TM1637 CLK and DIO |
 
@@ -26,6 +27,8 @@ grounds and both ESC signal grounds together. Do not connect two ESC BEC
 outputs together or connect an ESC BEC output to a separate 5 V supply: isolate
 the red power wire on each ESC signal connector when using a separate supply.
 Wire and fuse the motor power supply according to the ESC instructions.
+Connect the JSN-SR04T's VCC and GND to the 5 V supply and common ground.
+Use its standard TRIG/ECHO operating mode.
 
 The motors must rotate in opposite directions when viewed from the same end.
 With motor power disconnected, swap any two of the three motor phase wires
@@ -53,10 +56,22 @@ throttle; it does not determine or verify motor direction.
    This is a throttle command, not measured RPM. The setting is locked during
    a cycle. At 0%, breaking the beam does not start a cycle.
 4. With the beam clear, break it to start both motors. After a 5-second
-   **estimated** spin-up, the servo opens. One second later it closes and the
-   motors receive stop. After another 3 seconds, the system is ready again.
-   The beam must be clear when ready and then broken to start another cycle;
-   a continuously blocked beam does not retrigger.
+   **estimated** spin-up, the ultrasonic sensor checks for an object within
+   approximately 1 m. If clear, the servo opens. If blocked, the motors keep
+   running while the controller checks for clearance for up to 3 seconds.
+   If still blocked, the launch is aborted and the motors receive stop.
+   After a successful release, the servo closes and the motors receive stop
+   after 1 second. Following either outcome, the system waits 3 seconds to
+   rearm. The beam must be clear when ready and then broken to start another
+   cycle; a continuously blocked beam does not retrigger.
+
+The ultrasonic sensor is checked approximately every 100 ms while waiting for
+clearance. **No echo is treated as clear**, so a disconnected sensor, an
+undetectable object, or an object beyond the sensor's range can permit release.
+The JSN-SR04T also has a near-field blind zone (typically about 20–25 cm,
+depending on the version). Distance varies with temperature and the target's
+shape and material. This sensor cannot guarantee detection within 1 m and is
+not a safety interlock.
 
 There are no RPM sensors: the 5-second delay does **not** verify that either
 motor reached its set speed, and the 3-second rearm delay does not prove that

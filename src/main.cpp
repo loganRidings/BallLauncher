@@ -7,6 +7,8 @@ constexpr uint8_t ENCODER_A_PIN = 2;
 constexpr uint8_t ENCODER_B_PIN = 3;
 constexpr uint8_t BEAM_PIN = 4;
 constexpr uint8_t RELEASE_SERVO_PIN = 6;
+constexpr uint8_t ULTRASONIC_TRIG_PIN = 7;
+constexpr uint8_t ULTRASONIC_ECHO_PIN = 8;
 constexpr uint8_t ESC_1_PIN = 9;
 constexpr uint8_t ESC_2_PIN = 10;
 constexpr uint8_t DISPLAY_CLK_PIN = A0;
@@ -29,8 +31,12 @@ constexpr unsigned long SPINUP_MS = 5000;
 constexpr unsigned long RELEASE_MS = 1000;
 constexpr unsigned long REARM_MS = 3000;
 constexpr unsigned long BEAM_DEBOUNCE_MS = 30;
+constexpr unsigned long CLEARANCE_WAIT_MS = 3000;
+constexpr unsigned long ULTRASONIC_INTERVAL_MS = 100;
+constexpr unsigned long ULTRASONIC_TIMEOUT_US = 25000;
+constexpr unsigned long ONE_METER_ECHO_US = 5831;
 
-enum class State { Arming, Ready, SpinningUp, Releasing, Rearming };
+enum class State { Arming, Ready, SpinningUp, CheckingClearance, Releasing, Rearming };
 
 Servo esc1;
 Servo esc2;
@@ -40,6 +46,7 @@ TM1637Display display(DISPLAY_CLK_PIN, DISPLAY_DIO_PIN);
 State state = State::Arming;
 unsigned long stateStarted = 0;
 unsigned long beamChanged = 0;
+unsigned long lastUltrasonicPing = 0;
 bool beamRawBlocked = false;
 bool beamBlocked = false;
 bool beamArmed = false;
@@ -92,12 +99,25 @@ void updateBeam(unsigned long now) {
     beamBlocked = beamRawBlocked;
   }
 }
+
+bool obstructionDetected() {
+  digitalWrite(ULTRASONIC_TRIG_PIN, LOW);
+  delayMicroseconds(2);
+  digitalWrite(ULTRASONIC_TRIG_PIN, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(ULTRASONIC_TRIG_PIN, LOW);
+  const unsigned long echo = pulseIn(ULTRASONIC_ECHO_PIN, HIGH, ULTRASONIC_TIMEOUT_US);
+  return echo > 0 && echo <= ONE_METER_ECHO_US;
+}
 }  // namespace
 
 void setup() {
   pinMode(ENCODER_A_PIN, INPUT_PULLUP);
   pinMode(ENCODER_B_PIN, INPUT_PULLUP);
   pinMode(BEAM_PIN, INPUT_PULLUP);
+  pinMode(ULTRASONIC_TRIG_PIN, OUTPUT);
+  digitalWrite(ULTRASONIC_TRIG_PIN, LOW);
+  pinMode(ULTRASONIC_ECHO_PIN, INPUT);
   encoderPrevious = (digitalRead(ENCODER_A_PIN) << 1) |
                     digitalRead(ENCODER_B_PIN);
   beamRawBlocked = beamBlocked = digitalRead(BEAM_PIN) == LOW;
@@ -151,8 +171,26 @@ void loop() {
 
     case State::SpinningUp:
       if (now - stateStarted >= SPINUP_MS) {
-        releaseServo.write(SERVO_OPEN_ANGLE);
-        enterState(State::Releasing, now);
+        lastUltrasonicPing = now - ULTRASONIC_INTERVAL_MS;
+        enterState(State::CheckingClearance, now);
+      }
+      break;
+
+    case State::CheckingClearance:
+      if (now - stateStarted >= CLEARANCE_WAIT_MS) {
+        setMotorSpeed(0);
+        enterState(State::Rearming, now);
+      } else if (now - lastUltrasonicPing >= ULTRASONIC_INTERVAL_MS) {
+        lastUltrasonicPing = now;
+        const bool blocked = obstructionDetected();
+        const unsigned long measuredAt = millis();
+        if (measuredAt - stateStarted >= CLEARANCE_WAIT_MS) {
+          setMotorSpeed(0);
+          enterState(State::Rearming, measuredAt);
+        } else if (!blocked) {
+          releaseServo.write(SERVO_OPEN_ANGLE);
+          enterState(State::Releasing, measuredAt);
+        }
       }
       break;
 
