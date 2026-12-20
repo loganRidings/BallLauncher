@@ -21,6 +21,25 @@ The firmware enables the Nano's input pull-ups. Power the break-beam emitter
 and receiver according to their specifications. Swap D2 and D3 if the encoder
 turns in the wrong direction.
 
+## Test the seven-segment display
+
+Connect the TM1637 module's CLK and DIO pins to A0 and A1, respectively, and
+upload the standalone display test firmware with `pio run -e display_test -t upload`.
+It lights all segments, tests each segment individually (including
+the decimal point), then cycles through sample numbers and a value with blank
+leading digits. This environment builds only `src/display_test.cpp`; it does
+not run the launcher or drive its ESCs or servo. Use `pio run -e nanoatmega328 -t upload`
+to restore the normal launcher firmware.
+
+## Test the rotary encoder
+
+Connect encoder A/CLK to D2, B/DT to D3, and its common pin to GND. Connect the
+TM1637 display CLK/DIO to A0/A1 as above. Upload with
+`pio run -e encoder_test -t upload`. The display starts at 0 and changes in
+5% steps from 0 to 100 as you turn the encoder; turn the other way to decrease.
+Swap the encoder A and B wires if the direction is reversed. This test builds
+only `src/encoder_test.cpp` and does not drive the ESCs or release servo.
+
 Use a properly rated, regulated 5 V supply for the Nano, display, sensor and
 servo; the servo's current must not pass through the Nano. Connect their
 grounds and both ESC signal grounds together. Do not connect two ESC BEC

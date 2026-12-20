@@ -11,8 +11,8 @@ constexpr uint8_t ULTRASONIC_TRIG_PIN = 7;
 constexpr uint8_t ULTRASONIC_ECHO_PIN = 8;
 constexpr uint8_t ESC_1_PIN = 9;
 constexpr uint8_t ESC_2_PIN = 10;
-constexpr uint8_t DISPLAY_CLK_PIN = A0;
-constexpr uint8_t DISPLAY_DIO_PIN = A1;
+constexpr uint8_t DISPLAY_CLK_PIN = A3;
+constexpr uint8_t DISPLAY_DIO_PIN = A4;
 
 // Set these only after measuring the mechanism's safe travel.
 constexpr bool SERVO_CALIBRATED = true;
